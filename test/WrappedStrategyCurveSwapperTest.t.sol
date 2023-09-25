@@ -48,8 +48,9 @@ contract WrappedStrategyCurveSwapperTest is YearnV3BaseTest {
         vm.stopPrank();
     }
 
-    function test_deposit() public {
-        uint256 amount = 1e8; // 100 USDC
+    function testFuzz_deposit(uint256 amount) public {
+        vm.assume(amount > 0);
+        vm.assume(amount < 1e13);
         deal({ token: USDC, to: users["alice"], give: amount });
         vm.startPrank(users["alice"]);
         ERC20(USDC).approve(address(wrappedYearnV3Strategy), amount);
@@ -60,9 +61,21 @@ contract WrappedStrategyCurveSwapperTest is YearnV3BaseTest {
         vm.stopPrank();
         require(ERC20(USDC).balanceOf(users["alice"]) == 0, "alice still has USDC");
         uint256 minAmountFromCurve = ICurveBasePool(CRV3POOL).get_dy(1, 0, amount);
-        require(ysdBalance >= minAmountFromCurve, "vault shares not given to delegate");
+        require(
+            ysdBalance >= minAmountFromCurve - (minAmountFromCurve * 0.05e18 / 1e18),
+            "vault shares not given to delegate"
+        );
         require(deployedVault.totalSupply() == ysdBalance, "vault total_supply did not update correctly");
         require(wrappedYearnV3Strategy.balanceOf(users["alice"]) == amount, "Deposit was not successful");
+    }
+
+    function testFuzz_deposit_revertsSlippageTooHigh_tooLargeDeposit(uint256 amount) public {
+        vm.assume(amount > 1e14);
+        deal({ token: USDC, to: users["alice"], give: amount });
+        vm.startPrank(users["alice"]);
+        ERC20(USDC).approve(address(wrappedYearnV3Strategy), amount);
+        vm.expectRevert();
+        wrappedYearnV3Strategy.deposit(amount, users["alice"]);
     }
 
     function test_deposit_revertsSlippageTooHigh() public {

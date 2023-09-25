@@ -15,7 +15,7 @@ contract WrappedYearnV3StrategyCurveSwapper is WrappedYearnV3Strategy, CurveSwap
     address public immutable curvePoolAddress;
     address public vaultAsset;
     uint256 public slippageTolerance = 99_500;
-    uint256 public constant SLIPPAGE_TOLERANCE_PRECISION = 1e6;
+    uint256 public constant SLIPPAGE_TOLERANCE_PRECISION = 1e5;
     uint256 public constant MIN_SLIPPAGE_TOLERANCE = 99_000;
     uint256 public timeTolerance = 6 hours;
     uint256 public constant MAX_TIME_TOLERANCE = 2 days;
